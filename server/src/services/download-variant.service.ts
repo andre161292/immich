@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { dirname, extname, join } from 'node:path';
-import type { JobOf, VideoInterfaces } from 'src/types.js';
 import { StorageCore } from 'src/cores/storage.core.js';
 import { OnEvent, OnJob } from 'src/decorators.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
@@ -19,7 +18,6 @@ import { mapNotification } from 'src/dtos/notification.dto.js';
 import {
   AssetFileType,
   CacheControl,
-  Colorspace,
   ImageFormat,
   ImmichWorker,
   JobName,
@@ -33,6 +31,7 @@ import {
 } from 'src/enum.js';
 import { ImmichReadStream } from 'src/repositories/storage.repository.js';
 import { BaseService } from 'src/services/base.service.js';
+import type { JobOf, VideoInterfaces } from 'src/types.js';
 import { getAssetFile } from 'src/utils/asset.util.js';
 import { HumanReadableSize } from 'src/utils/bytes.js';
 import {
@@ -389,7 +388,7 @@ export class DownloadVariantService extends BaseService {
     const motionIds: string[] = [];
     for await (const asset of assets) {
       ids.push(asset.id);
-      if (asset.livePhotoVideoId) {
+      if (asset.livePhotoVideoId && !dto.excludeLivePhotoVideos) {
         motionIds.push(asset.livePhotoVideoId);
       }
     }
@@ -565,21 +564,21 @@ export class DownloadVariantService extends BaseService {
       await this.storageRepository.copyFile(fullsize.path, output);
     } else {
       const { image } = await this.getConfig({ withCache: true });
-      const colorspace = this.isSRGB(asset.exifInfo) ? Colorspace.Srgb : image.colorspace;
-      const bitmap = await this.mediaRepository.decodeImage(source, {
-        colorspace,
-        processInvalidImages: process.env.IMMICH_PROCESS_INVALID_IMAGES === 'true',
+      const format = job.format as unknown as ImageFormat;
+      using bitmap = await this.mediaRepository.decodeImage(source, {
+        profile: image.colorspace,
+        strict: process.env.IMMICH_PROCESS_INVALID_IMAGES !== 'true',
       });
       await this.mediaRepository.generateThumbnail(
         bitmap,
         {
-          format: job.format as unknown as ImageFormat,
+          format,
           quality: job.quality,
           progressive: false,
+          effort: image.fullsize.effort,
           decodingTier: 0,
-          colorspace,
-          processInvalidImages: process.env.IMMICH_PROCESS_INVALID_IMAGES === 'true',
-          size: job.size,
+          // WebP cannot store anything larger
+          size: job.size ?? (format === ImageFormat.Webp ? 16_383 : undefined),
           fit: 'inside',
         },
         output,
@@ -660,21 +659,6 @@ export class DownloadVariantService extends BaseService {
       ffmpeg = { ...ffmpeg, accel: TranscodeHardwareAcceleration.Disabled };
       await transcode();
     }
-  }
-
-  private isSRGB({
-    colorspace,
-    profileDescription,
-    bitsPerSample,
-  }: {
-    colorspace: string | null;
-    profileDescription: string | null;
-    bitsPerSample: number | null;
-  }) {
-    if (colorspace || profileDescription) {
-      return [colorspace, profileDescription].some((value) => value?.toLowerCase().includes('srgb'));
-    }
-    return bitsPerSample ? bitsPerSample === 8 : true;
   }
 
   private async touch(resolved: ResolvedVariant) {
