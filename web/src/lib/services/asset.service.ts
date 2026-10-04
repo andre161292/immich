@@ -15,6 +15,7 @@ import { Route } from '#lib/route.ts';
 import { SlideshowState, slideshowStore } from '#lib/stores/slideshow.store.ts';
 import { downloadUrl, getAssetMediaUrl, getSharedLink, sleep } from '#lib/utils.ts';
 import type { OnFavorite } from '#lib/utils/actions.ts';
+import { handleDownloadVariant } from '#lib/utils/download-variants.ts';
 import { handleError } from '#lib/utils/handle-error.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import {
@@ -424,6 +425,19 @@ export const getAssetActions = (
 };
 
 export const handleDownloadAsset = async (asset: AssetResponseDto, { edited }: { edited: boolean }) => {
+  if (
+    edited &&
+    (await handleDownloadVariant({
+      assetIds: [asset.id],
+      name: asset.originalFileName,
+      single: true,
+      hasImages: asset.type === AssetTypeEnum.Image,
+      hasVideos: asset.type === AssetTypeEnum.Video || !!asset.livePhotoVideoId,
+    }))
+  ) {
+    return;
+  }
+
   const $t = await getFormatter();
 
   const assets = [

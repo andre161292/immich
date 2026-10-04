@@ -7,6 +7,7 @@ import type { TimelineAsset } from '#lib/managers/timeline-manager/types.ts';
 import { locale } from '#lib/stores/preferences.store.ts';
 import { downloadUrlPost, withError } from '#lib/utils.ts';
 import { getByteUnitString } from '#lib/utils/byte-units.ts';
+import { handleDownloadVariant } from '#lib/utils/download-variants.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import { navigate } from '#lib/utils/navigation.ts';
 import { asQueryString } from '#lib/utils/shared-links.ts';
@@ -51,6 +52,10 @@ export const removeTag = async ({
 };
 
 export const downloadArchive = async (fileName: string, options: Omit<DownloadInfoDto, 'archiveSize'>) => {
+  if (await handleDownloadVariant({ ...options, name: fileName })) {
+    return;
+  }
+
   const archiveSize = authManager.authenticated ? authManager.preferences.download.archiveSize : undefined;
   const dto = { ...options, archiveSize };
   const [error, downloadInfo] = await withError(() => getDownloadInfo({ ...authManager.params, downloadInfoDto: dto }));
