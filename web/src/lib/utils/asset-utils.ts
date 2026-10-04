@@ -27,14 +27,15 @@ import { get } from 'svelte/store';
 import { handleError } from './handle-error';
 
 export const downloadArchive = async (fileName: string, options: Omit<DownloadInfoDto, 'archiveSize'>) => {
-  if (await handleDownloadVariant({ ...options, name: fileName })) {
+  const { handled, excludeLivePhotoVideos } = await handleDownloadVariant({ ...options, name: fileName });
+  if (handled) {
     return;
   }
 
   const archiveSize = authManager.authenticated ? authManager.preferences.download.archiveSize : undefined;
   await executeMutation(
     getDownloadInfoMutation,
-    [{ ...authManager.params, downloadInfoDto: { ...options, archiveSize } }],
+    [{ ...authManager.params, downloadInfoDto: { ...options, archiveSize, excludeLivePhotoVideos } }],
     { onSuccess: (downloadInfo) => void startArchiveDownloads(fileName, downloadInfo) },
   );
 };
