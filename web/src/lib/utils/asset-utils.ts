@@ -8,6 +8,7 @@ import { getDownloadInfoMutation } from '#lib/queries/download.query.ts';
 import { locale } from '#lib/stores/preferences.store.ts';
 import { downloadUrlPost } from '#lib/utils.ts';
 import { getByteUnitString } from '#lib/utils/byte-units.ts';
+import { handleDownloadVariant } from '#lib/utils/download-variants.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import { navigate } from '#lib/utils/navigation.ts';
 import { asQueryString } from '#lib/utils/shared-links.ts';
@@ -26,6 +27,10 @@ import { get } from 'svelte/store';
 import { handleError } from './handle-error';
 
 export const downloadArchive = async (fileName: string, options: Omit<DownloadInfoDto, 'archiveSize'>) => {
+  if (await handleDownloadVariant({ ...options, name: fileName })) {
+    return;
+  }
+
   const archiveSize = authManager.authenticated ? authManager.preferences.download.archiveSize : undefined;
   await executeMutation(
     getDownloadInfoMutation,

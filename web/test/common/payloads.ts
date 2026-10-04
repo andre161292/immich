@@ -38,6 +38,7 @@ const serverConfig = (overrides: Partial<ResponseOf<'getServerConfig'>> = {}): R
 });
 
 const publicConfig = (overrides: Partial<ResponseOf<'getPublicConfig'>> = {}): ResponseOf<'getPublicConfig'> => ({
+  downloadVariants: { enabled: true, sharedLinks: true },
   ffmpeg: { realtime: { enabled: false } },
   map: {
     enabled: true,
@@ -52,6 +53,7 @@ const publicConfig = (overrides: Partial<ResponseOf<'getPublicConfig'>> = {}): R
 });
 
 const userConfig = (overrides: Partial<ResponseOf<'getUserConfig'>> = {}): ResponseOf<'getUserConfig'> => ({
+  downloadVariants: { enabled: true, sharedLinks: true },
   ffmpeg: {
     realtime: { enabled: false, videoCodecs: [VideoCodec.H264, VideoCodec.Hevc], resolutions: [480, 720, 1080] },
   },
@@ -171,6 +173,16 @@ const versionHistory = (): ResponseOf<'getVersionHistory'> => [
 const adminConfig = (overrides: Partial<ResponseOf<'getAdminConfig'>> = {}): ResponseOf<'getAdminConfig'> => ({
   backup: { database: { enabled: true, cronExpression: '0 02 * * *', keepLastAmount: 14 } },
   upload: { maxSize: null, minSize: 1, maxAppendSize: null, minAppendSize: null, maxAge: 259_200 },
+  downloadVariants: {
+    enabled: true,
+    sharedLinks: true,
+    imageQuality: 90,
+    maxAssetsPerRequest: 5000,
+    maxVideosPerRequest: 50,
+    maxActiveRequests: 5,
+    cacheDays: 7,
+    cacheSizeGb: 20,
+  },
   ffmpeg: {
     crf: 23,
     threads: 0,
@@ -216,6 +228,7 @@ const adminConfig = (overrides: Partial<ResponseOf<'getAdminConfig'>> = {}): Res
     workflow: { concurrency: 5 },
     editor: { concurrency: 2 },
     integrityCheck: { concurrency: 1 },
+    downloadVariant: { concurrency: 2 },
   },
   logging: { enabled: true, level: LogLevel.Log },
   machineLearning: {
@@ -317,6 +330,7 @@ const serverVersion = (): ResponseOf<'getServerVersion'> => ({
 const queues = (): ResponseOf<'getQueuesLegacy'> => ({
   backgroundTask: idleQueue(),
   backupDatabase: idleQueue(),
+  downloadVariant: idleQueue(),
   duplicateDetection: idleQueue(),
   editor: idleQueue(),
   faceDetection: idleQueue(),

@@ -30,6 +30,7 @@ import { SlideshowState, slideshowStore } from '#lib/stores/slideshow.store.ts';
 import type { LatLng } from '#lib/types.ts';
 import { downloadUrl, getAssetMediaUrl, getSharedLink } from '#lib/utils.ts';
 import { delay, getOwnedAssetsWithWarning } from '#lib/utils/asset-utils.ts';
+import { handleDownloadVariant } from '#lib/utils/download-variants.ts';
 import { handleError } from '#lib/utils/handle-error.ts';
 import { getFormatter } from '#lib/utils/i18n.ts';
 import { fromTimelinePlainDateTime, toTimelineAsset } from '#lib/utils/timeline-util.ts';
@@ -567,6 +568,19 @@ export const getAssetActions = (
 };
 
 export const handleDownloadAsset = async (asset: AssetResponseDto, { edited }: { edited: boolean }) => {
+  if (
+    edited &&
+    (await handleDownloadVariant({
+      assetIds: [asset.id],
+      name: asset.originalFileName,
+      single: true,
+      hasImages: asset.type === AssetTypeEnum.Image,
+      hasVideos: asset.type === AssetTypeEnum.Video || !!asset.livePhotoVideoId,
+    }))
+  ) {
+    return;
+  }
+
   const $t = await getFormatter();
 
   const assets = [

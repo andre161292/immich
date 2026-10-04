@@ -6,23 +6,32 @@
   import { createMutation } from '#lib/queries/client.ts';
   import { updateMyPreferencesMutation } from '#lib/queries/user.query.ts';
   import { ByteUnit, convertFromBytes, convertToBytes } from '#lib/utils/byte-units.ts';
+  import { downloadVariantPreferences, isDownloadVariantsEnabled } from '#lib/utils/download-variants.ts';
   import { Button } from '@immich/ui';
   import { t } from 'svelte-i18n';
   import { fade } from 'svelte/transition';
 
   let archiveSize = $state(convertFromBytes(authManager.preferences.download.archiveSize || 4, ByteUnit.GiB));
   let includeEmbeddedVideos = $state(authManager.preferences.download.includeEmbeddedVideos);
+  let askForVariant = $state(downloadVariantPreferences.current.ask);
 
   const updatePreferences = createMutation(() => updateMyPreferencesMutation());
 
   const handleSave = () =>
-    updatePreferences.mutate([
+    updatePreferences.mutate(
+      [
+        {
+          userPreferencesUpdateDto: {
+            download: { archiveSize: Math.floor(convertToBytes(archiveSize, ByteUnit.GiB)), includeEmbeddedVideos },
+          },
+        },
+      ],
       {
-        userPreferencesUpdateDto: {
-          download: { archiveSize: Math.floor(convertToBytes(archiveSize, ByteUnit.GiB)), includeEmbeddedVideos },
+        onSuccess: () => {
+          downloadVariantPreferences.current = { ...downloadVariantPreferences.current, ask: askForVariant };
         },
       },
-    ]);
+    );
 
   const onsubmit = (event: Event) => {
     event.preventDefault();
@@ -44,6 +53,15 @@
           subtitle={$t('download_include_embedded_motion_videos_description')}
           bind:checked={includeEmbeddedVideos}
         ></SettingSwitch>
+        {#await isDownloadVariantsEnabled() then enabled}
+          {#if enabled}
+            <SettingSwitch
+              title={$t('download_ask_options')}
+              subtitle={$t('download_ask_options_description')}
+              bind:checked={askForVariant}
+            ></SettingSwitch>
+          {/if}
+        {/await}
         <div class="flex justify-end">
           <Button shape="round" type="submit" size="small" onclick={() => handleSave()}>{$t('save')}</Button>
         </div>
