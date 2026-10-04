@@ -32,6 +32,7 @@ import {
   TranscodeTarget,
   UserMetadataKey,
 } from 'src/enum.js';
+import type { DownloadVariantJob } from 'src/utils/download-variant.js';
 
 export type DeepPartial<T> = T extends Date
   ? T
@@ -205,6 +206,8 @@ export interface IEntityJob extends IBaseJob {
   source?: JobSource;
   notify?: boolean;
 }
+
+export type IDownloadVariantJob = DownloadVariantJob & IBaseJob & { requestId?: string };
 
 export interface IAssetDeleteJob extends IEntityJob {
   deleteOnDisk: boolean;
@@ -426,7 +429,11 @@ export type JobItem =
   | { name: JobName.IntegrityDeleteReports; data: IIntegrityDeleteReportsJob }
 
   // Editor
-  | { name: JobName.AssetEditThumbnailGeneration; data: IEntityJob };
+  | { name: JobName.AssetEditThumbnailGeneration; data: IEntityJob }
+
+  // Download variants
+  | { name: JobName.DownloadVariantGenerate; data: IDownloadVariantJob }
+  | { name: JobName.DownloadCacheCleanup; data?: IBaseJob };
 
 export type VectorExtension = (typeof VECTOR_EXTENSIONS)[number];
 
