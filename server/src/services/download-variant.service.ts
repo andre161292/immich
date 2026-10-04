@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { dirname, extname, join } from 'node:path';
-import type { JobOf, VideoInterfaces } from 'src/types.js';
 import { StorageCore } from 'src/cores/storage.core.js';
 import { OnEvent, OnJob } from 'src/decorators.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
@@ -33,6 +32,7 @@ import {
 } from 'src/enum.js';
 import { ImmichReadStream } from 'src/repositories/storage.repository.js';
 import { BaseService } from 'src/services/base.service.js';
+import type { JobOf, VideoInterfaces } from 'src/types.js';
 import { getAssetFile } from 'src/utils/asset.util.js';
 import { HumanReadableSize } from 'src/utils/bytes.js';
 import {
@@ -389,7 +389,7 @@ export class DownloadVariantService extends BaseService {
     const motionIds: string[] = [];
     for await (const asset of assets) {
       ids.push(asset.id);
-      if (asset.livePhotoVideoId) {
+      if (asset.livePhotoVideoId && !dto.excludeLivePhotoVideos) {
         motionIds.push(asset.livePhotoVideoId);
       }
     }
@@ -674,7 +674,7 @@ export class DownloadVariantService extends BaseService {
     if (colorspace || profileDescription) {
       return [colorspace, profileDescription].some((value) => value?.toLowerCase().includes('srgb'));
     }
-    return bitsPerSample ? bitsPerSample === 8 : true;
+    return !bitsPerSample || bitsPerSample === 8;
   }
 
   private async touch(resolved: ResolvedVariant) {
